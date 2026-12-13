@@ -1,5 +1,11 @@
 //go:build windows
 
+// OpenFile is adapted from Go's syscall.Open (src/syscall/syscall_windows.go):
+//
+// Copyright 2009 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE-golang file.
+
 // Windows file operations with FILE_SHARE_DELETE.
 //
 // Go's os.Open/os.OpenFile open handles with FILE_SHARE_READ|FILE_SHARE_WRITE
