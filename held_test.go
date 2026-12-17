@@ -16,7 +16,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/forkcloser/go-xos"
+	"go.farcloser.world/xos"
 )
 
 // opens are the four calls that hold a handle.

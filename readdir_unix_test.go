@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forkcloser/go-xos"
+	"go.farcloser.world/xos"
 )
 
 // TestReadDirOfWhatIsNoDirectory: ReadDir of a file that cannot be read, of

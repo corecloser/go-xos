@@ -1,3 +1,3 @@
-module github.com/forkcloser/go-xos
+module go.farcloser.world/xos
 
 go 1.27.0
