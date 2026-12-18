@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/forkcloser/go-xos"
+	"go.farcloser.world/xos"
 )
 
 // TestWriteAtOnAppend: WriteAt on a file opened with O_APPEND is refused as

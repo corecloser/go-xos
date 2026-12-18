@@ -19,7 +19,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/forkcloser/go-xos"
+	"go.farcloser.world/xos"
 )
 
 func TestOpenNoName(t *testing.T) {

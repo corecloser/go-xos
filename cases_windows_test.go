@@ -6,7 +6,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/forkcloser/go-xos"
+	"go.farcloser.world/xos"
 )
 
 // TestFileFlags: the FILE_FLAG_* bits of an open flag reach CreateFile, and
