@@ -1,0 +1,10 @@
+description: "The standard library's os with FILE_SHARE_DELETE on Windows: files another process can rename or delete while this one holds them, and a rename that replaces a file readers hold open; call for call the same otherwise"
+topics:
+  - file-share-delete
+  - filesystem
+  - go
+  - go-library
+  - golang
+  - os
+  - rename
+  - windows
