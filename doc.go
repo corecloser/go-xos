@@ -21,10 +21,9 @@
 //     appending, so OpenFile sets the unexported mark of os.File itself, and
 //     fails when that field is not as it expects.
 //   - Overlapped I/O. Given a handle through os.NewFile, Go asks the system
-//     whether it is overlapped, one more call for each open, and may leave
-//     its completion notification modes as they are (Go 1.27.4 does, Go
-//     1.26.0 does not), where os.OpenFile sets
-//     FILE_SKIP_COMPLETION_PORT_ON_SUCCESS: a file opened with
-//     O_FILE_FLAG_OVERLAPPED then waits on the completion port for an
+//     whether it is overlapped, one more call for each open, and in some
+//     releases leaves its completion notification modes as they are, where
+//     os.OpenFile sets FILE_SKIP_COMPLETION_PORT_ON_SUCCESS: a file opened
+//     with O_FILE_FLAG_OVERLAPPED then waits on the completion port for an
 //     operation that completed at once.
 package xos

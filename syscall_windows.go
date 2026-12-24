@@ -56,8 +56,7 @@ const (
 // true. A BOOL is 32 bits, and on 64-bit Windows the upper half of the
 // register it comes back in is undefined: a kernel32 that something hooks
 // may leave anything there, and a result read whole would then take a
-// failure for a success. syscall's own wrappers read it whole in Go 1.26
-// and 1.27.
+// failure for a success. syscall's own wrappers read it whole.
 func done(result uintptr, lastErr syscall.Errno) error {
 	if uint32(result) != 0 { // #nosec G115 -- the low half is the BOOL
 		return nil
