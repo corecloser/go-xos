@@ -1,12 +1,23 @@
 # xos
 
-The standard library's `os`, with one difference on Windows: every file `xos`
-opens or creates carries `FILE_SHARE_DELETE`, so another process can rename or
-delete the file while this one holds it, as it can on every other platform.
-`Rename` replaces a file readers hold open, through the POSIX-semantics rename
-where the volume has it. Everything else is `os`, call for call: the same
-names, the same errors, checked against `os` on the same filesystem state on
-every platform.
+The calls of the standard library's `os` that open a file by its path, and
+`Rename`, with one difference on Windows: every file `xos` opens or creates
+carries `FILE_SHARE_DELETE`, so another process can rename or delete the file
+while this one holds it, as it can on every other platform. `Rename` replaces
+a file readers hold open, through the POSIX-semantics rename where the volume
+has it. Everything else of each call is `os`'s: the same name, the same
+errors, checked against `os` on the same filesystem state on every platform.
+
+| `xos` has | For |
+|---|---|
+| `Open`, `OpenFile`, `Create`, `CreateTemp` | a file the caller holds |
+| `ReadFile`, `WriteFile`, `ReadDir`, `Truncate` | a file held for the length of the call |
+| `Rename` | replacing a file that is held open |
+
+What `os` does without holding a file open is not here: `os.Stat`,
+`os.Remove`, `os.Mkdir`, `os.MkdirTemp` and the rest are called as they are.
+Two calls of `os` that do open files are not here either, and open them
+without the share mode: `os.DirFS` and `os.CopyFS`.
 
 ```go
 import "go.farcloser.world/xos"

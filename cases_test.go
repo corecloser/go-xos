@@ -89,7 +89,7 @@ func TestDevNull(t *testing.T) {
 			t.Fatalf("Open(%s): %v", name, err)
 		}
 
-		fromFile, err := file.Stat()
+		info, err := file.Stat()
 		if closeErr := file.Close(); closeErr != nil {
 			t.Error(closeErr)
 		}
@@ -98,21 +98,13 @@ func TestDevNull(t *testing.T) {
 			t.Fatalf("Open(%s).Stat(): %v", name, err)
 		}
 
-		fromPath, err := xos.Stat(name)
-		if err != nil {
-			t.Fatalf("Stat(%s): %v", name, err)
-		}
-
-		for what, info := range map[string]os.FileInfo{"File.Stat": fromFile, "Stat": fromPath} {
-			if info.Size() != 0 || info.Mode()&os.ModeCharDevice == 0 || info.Mode().IsRegular() {
-				t.Fatalf(
-					"%s(%q): size %d, mode %v; want a character device of no size",
-					what,
-					name,
-					info.Size(),
-					info.Mode(),
-				)
-			}
+		if info.Size() != 0 || info.Mode()&os.ModeCharDevice == 0 || info.Mode().IsRegular() {
+			t.Fatalf(
+				"Open(%q): size %d, mode %v; want a character device of no size",
+				name,
+				info.Size(),
+				info.Mode(),
+			)
 		}
 	}
 
@@ -127,7 +119,7 @@ func TestDevNull(t *testing.T) {
 }
 
 // TestLongPath: a path around and past 248 bytes, where Windows needs the
-// long-path form, through WriteFile, Stat, ReadFile and Truncate, the file
+// long-path form, through WriteFile, ReadFile and Truncate, the file
 // itself and a symbolic and a hard link to it where the platform has them.
 func TestLongPath(t *testing.T) {
 	t.Parallel()
@@ -170,7 +162,7 @@ func TestLongPath(t *testing.T) {
 				for _, name := range names {
 					path := dir + "/" + name
 
-					info, err := xos.Stat(path)
+					info, err := os.Stat(path)
 					if err != nil {
 						t.Fatalf("Stat(%q): %v", path, err)
 					}

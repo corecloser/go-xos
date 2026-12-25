@@ -1,9 +1,14 @@
-// Package xos is the standard library's os, with one difference on Windows:
-// every file it opens or creates carries FILE_SHARE_DELETE, so the file can
-// be renamed or removed while it is open, as on every other platform, and
-// [Rename] replaces a file held open that way where the volume allows it.
-// Everything else is os, call for call: the same names, the same results,
-// the same errors.
+// Package xos is the calls of the standard library's os that open a file by
+// its path, and [Rename], with one difference on Windows: every file it opens
+// or creates carries FILE_SHARE_DELETE, so the file can be renamed or removed
+// while it is open, as on every other platform, and [Rename] replaces a file
+// held open that way where the volume allows it. Everything else of each call
+// is os's: the same name, the same results, the same errors.
+//
+// What os does without holding a file open is not here, and is os's to call:
+// Stat, Remove, Mkdir, MkdirTemp and the rest. Two calls of os that do open
+// files are not here either, and open them without the share mode: os.DirFS
+// and os.CopyFS.
 //
 // # Where the Windows implementation parts from os
 //
