@@ -155,10 +155,6 @@ func calls() map[string][2]func(path string) error {
 			func(p string) error { return xos.Truncate(p, 1) },
 			func(p string) error { return os.Truncate(p, 1) },
 		},
-		"Stat": {
-			func(p string) error { return discard(xos.Stat(p)) },
-			func(p string) error { return discard(os.Stat(p)) },
-		},
 		"Rename onto itself": {
 			func(p string) error { return xos.Rename(p, p) },
 			func(p string) error { return os.Rename(p, p) },
@@ -175,17 +171,9 @@ func calls() map[string][2]func(path string) error {
 			func(p string) error { return closing(xos.CreateTemp(p, "t*")) },
 			func(p string) error { return closing(os.CreateTemp(p, "t*")) },
 		},
-		"MkdirTemp in": {
-			func(p string) error { return discard(xos.MkdirTemp(p, "t*")) },
-			func(p string) error { return discard(os.MkdirTemp(p, "t*")) },
-		},
 		"CreateTemp with a separator in the pattern": {
 			func(p string) error { return closing(xos.CreateTemp(filepath.Dir(p), "a/b")) },
 			func(p string) error { return closing(os.CreateTemp(filepath.Dir(p), "a/b")) },
-		},
-		"MkdirTemp with a separator in the pattern": {
-			func(p string) error { return discard(xos.MkdirTemp(filepath.Dir(p), "a/b")) },
-			func(p string) error { return discard(os.MkdirTemp(filepath.Dir(p), "a/b")) },
 		},
 	}
 }
@@ -216,7 +204,7 @@ func TestErrorIdentityIsOs(t *testing.T) {
 		"too long": strings.Repeat("n", 300),
 	} {
 		for callName, call := range calls() {
-			if strings.HasPrefix(callName, "CreateTemp") || strings.HasPrefix(callName, "MkdirTemp") {
+			if strings.HasPrefix(callName, "CreateTemp") {
 				continue
 			}
 

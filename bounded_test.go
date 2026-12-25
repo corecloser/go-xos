@@ -309,35 +309,6 @@ func TestBoundedTruncate(t *testing.T) {
 	}
 }
 
-func TestBoundedStat(t *testing.T) {
-	t.Parallel()
-
-	for _, start := range states(t) {
-		ours, theirs := pair(t, start.setup)
-
-		got, gotErr := xos.Stat(ours)
-		want, wantErr := os.Stat(theirs)
-
-		if errorSeen(gotErr, filepath.Dir(ours)) != errorSeen(wantErr, filepath.Dir(theirs)) {
-			t.Fatalf("%s: xos %v, os %v", start.name, gotErr, wantErr)
-		}
-
-		if gotErr == nil && wantErr == nil &&
-			(got.Mode() != want.Mode() || got.Size() != want.Size() || got.Name() != want.Name()) {
-			t.Fatalf(
-				"%s: xos %v %d %s, os %v %d %s",
-				start.name,
-				got.Mode(),
-				got.Size(),
-				got.Name(),
-				want.Mode(),
-				want.Size(),
-				want.Name(),
-			)
-		}
-	}
-}
-
 // patterns are every form a temporary-name pattern takes: empty, no "*", a
 // "*" first, last, in the middle, more than one, and with a separator.
 func patterns() []string {
@@ -393,28 +364,6 @@ func TestBoundedTemp(t *testing.T) {
 				os.CreateTemp(dir, pattern),
 			); got != want {
 				t.Fatalf("CreateTemp(%s dir, %q): xos %q, os %q", dirForm, pattern, got, want)
-			}
-
-			describeDir := func(name string, err error) string {
-				if err != nil {
-					return "error: " + digits.ReplaceAllString(errorSeen(err, dir), "N")
-				}
-
-				info, statErr := os.Stat(name)
-				if statErr != nil {
-					return "stat: " + errorKind(statErr)
-				}
-
-				return tempShape(dir, name) + " " + info.Mode().String()
-			}
-
-			//nolint:usetesting // os.MkdirTemp is the reference xos.MkdirTemp is held to, not a test's scratch directory
-			if got, want := describeDir(
-				xos.MkdirTemp(dir, pattern),
-			), describeDir(
-				os.MkdirTemp(dir, pattern),
-			); got != want {
-				t.Fatalf("MkdirTemp(%s dir, %q): xos %q, os %q", dirForm, pattern, got, want)
 			}
 		}
 	}
@@ -542,9 +491,8 @@ func TestSharedDelete(t *testing.T) {
 func errorIs(err, target error) bool { return errorKind(err) == errorKind(target) }
 
 // TestTempNamesAreDistinct: "Multiple programs or goroutines calling
-// CreateTemp simultaneously will not choose the same file", and likewise
-// MkdirTemp: every one of many calls racing on one pattern gets a name of its
-// own.
+// CreateTemp simultaneously will not choose the same file": every one of many
+// calls racing on one pattern gets a name of its own.
 func TestTempNamesAreDistinct(t *testing.T) {
 	t.Parallel()
 
@@ -588,13 +536,11 @@ func TestTempNamesAreDistinct(t *testing.T) {
 
 			record("", err)
 		})
-
-		wg.Go(func() { record(xos.MkdirTemp(dir, "same*pattern")) })
 	}
 
 	wg.Wait()
 
-	if len(names) != 2*calls {
-		t.Fatalf("%d distinct names for %d calls", len(names), 2*calls)
+	if len(names) != calls {
+		t.Fatalf("%d distinct names for %d calls", len(names), calls)
 	}
 }

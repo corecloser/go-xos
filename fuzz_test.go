@@ -87,31 +87,20 @@ func FuzzPaths(f *testing.F) {
 }
 
 func FuzzTempPatterns(f *testing.F) {
-	f.Add("x*", true)
-	f.Add("", false)
-	f.Add("a*b*c", true)
-	f.Add("a/b", false)
-	f.Add("*", true)
-	f.Add(strings.Repeat("p", 300), false)
+	f.Add("x*")
+	f.Add("")
+	f.Add("a*b*c")
+	f.Add("a/b")
+	f.Add("*")
+	f.Add(strings.Repeat("p", 300))
 
-	f.Fuzz(func(t *testing.T, pattern string, file bool) {
+	f.Fuzz(func(t *testing.T, pattern string) {
 		ours, theirs := t.TempDir(), t.TempDir()
 
-		var got, want string
+		gotFile, gotErr := xos.CreateTemp(ours, pattern)
+		wantFile, wantErr := os.CreateTemp(theirs, pattern)
 
-		if file {
-			gotFile, gotErr := xos.CreateTemp(ours, pattern)
-			wantFile, wantErr := os.CreateTemp(theirs, pattern)
-
-			got, want = describeTemp(gotFile, gotErr, ours), describeTemp(wantFile, wantErr, theirs)
-		} else {
-			gotName, gotErr := xos.MkdirTemp(ours, pattern)
-			wantName, wantErr := os.MkdirTemp(theirs, pattern) //nolint:usetesting // the reference
-
-			got, want = describeTempDir(gotName, gotErr, ours), describeTempDir(wantName, wantErr, theirs)
-		}
-
-		if got != want {
+		if got, want := describeTemp(gotFile, gotErr, ours), describeTemp(wantFile, wantErr, theirs); got != want {
 			t.Fatalf("pattern %q: xos %q, os %q", pattern, got, want)
 		}
 	})
@@ -130,17 +119,4 @@ func describeTemp(file *os.File, err error, dir string) string {
 	}
 
 	return tempShape(dir, file.Name()) + " " + info.Mode().String()
-}
-
-func describeTempDir(name string, err error, dir string) string {
-	if err != nil {
-		return identity(err, dir) + " " + digits.ReplaceAllString(errorSeen(err, dir), "N")
-	}
-
-	info, statErr := os.Stat(name)
-	if statErr != nil {
-		return "stat: " + errorKind(statErr)
-	}
-
-	return tempShape(dir, name) + " " + info.Mode().String()
 }

@@ -61,14 +61,6 @@ func readFileContents(file *os.File) ([]byte, error) {
 	}
 }
 
-// Stat is os.Stat, which opens no handle and so needs no FILE_SHARE_DELETE;
-// it is here so a caller of xos need not reach for os.
-//
-//nolint:wrapcheck // Thin wrapper matching os.Stat signature.
-func Stat(path string) (os.FileInfo, error) {
-	return os.Stat(path)
-}
-
 // Create creates or truncates the named file. If the file already exists,
 // it is truncated. If the file does not exist, it is created with mode 0o666
 // (before umask). The associated file descriptor has mode O_RDWR.
