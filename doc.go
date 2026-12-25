@@ -5,11 +5,14 @@
 // held open that way where the volume allows it. Everything else of each call
 // is os's: the same name, the same results, the same errors.
 //
+// [OpenRoot] is the same for a directory: the one an os.Root is open on can
+// be renamed or removed while the Root is open, which os.OpenRoot does not
+// allow on Windows. The files opened through a Root, Go itself opens with
+// the share mode. The Root's name on Windows is where OpenRoot parts from
+// os.OpenRoot, as its own documentation says.
+//
 // What os does without holding a file open is not here, and is os's to call:
-// Stat, Remove, Mkdir, MkdirTemp and the rest. So is os.Root: the files
-// opened through one, Go itself opens with the share mode. It does not open
-// that way the directory a Root is opened on, which cannot be renamed or
-// removed on Windows while the Root is open.
+// Stat, Remove, Mkdir, MkdirTemp and the rest.
 //
 // # Where the Windows implementation parts from os
 //
