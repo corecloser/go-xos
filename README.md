@@ -12,14 +12,18 @@ errors, checked against `os` on the same filesystem state on every platform.
 |---|---|
 | `Open`, `OpenFile`, `Create`, `CreateTemp` | a file the caller holds |
 | `DirFS` | a file system whose files the caller holds |
+| `OpenRoot` | an `os.Root`, whose directory the caller holds |
 | `ReadFile`, `WriteFile`, `ReadDir`, `Truncate`, `CopyFS` | a file held for the length of the call |
 | `Rename` | replacing a file that is held open |
 
 What `os` does without holding a file open is not here: `os.Stat`,
 `os.Remove`, `os.Mkdir`, `os.MkdirTemp` and the rest are called as they are.
-So is `os.Root`: the files opened through one, Go itself opens with the share
-mode. It does not open that way the directory a `Root` is opened on, which
-cannot be renamed or removed on Windows while the `Root` is open.
+
+`OpenRoot` returns an `os.Root` whose directory can be renamed or removed
+while the `Root` is open, which `os.OpenRoot` does not allow on Windows. The
+files opened through a `Root`, Go itself opens with the share mode. On Windows
+the `Root`'s `Name` is the directory's full path, and Windows itself renames
+no directory that holds an open file, however it was opened.
 
 ```go
 import "go.farcloser.world/xos"
