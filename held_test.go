@@ -1,7 +1,7 @@
 package xos_test
 
 // The one stated difference, as a whole life of a held file: opened through
-// os and through xos, each of the four open calls, then renamed over,
+// os and through xos, each of the calls that hold one, then renamed over,
 // renamed away, removed, and read by the holder throughout. On every
 // platform but Windows the two columns are the same; on Windows the os
 // column is what os does there (the rename over and the removal refused
@@ -9,7 +9,9 @@ package xos_test
 // is the package's reason to exist.
 
 import (
+	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -19,7 +21,8 @@ import (
 	"go.farcloser.world/xos"
 )
 
-// opens are the four calls that hold a handle.
+// opens are the calls that hold a handle: the four that open a path, and a
+// file system's Open.
 func opens(xo bool) map[string]func(string) (*os.File, error) {
 	if xo {
 		return map[string]func(string) (*os.File, error){
@@ -31,6 +34,7 @@ func opens(xo bool) map[string]func(string) (*os.File, error) {
 			"OpenFile append": func(p string) (*os.File, error) {
 				return xos.OpenFile(p, os.O_WRONLY|os.O_APPEND, 0o644)
 			},
+			"DirFS Open": func(p string) (*os.File, error) { return within(xos.DirFS(filepath.Dir(p)), p) },
 		}
 	}
 
@@ -43,7 +47,25 @@ func opens(xo bool) map[string]func(string) (*os.File, error) {
 		"OpenFile append": func(p string) (*os.File, error) {
 			return os.OpenFile(p, os.O_WRONLY|os.O_APPEND, 0o644)
 		},
+		"DirFS Open": func(p string) (*os.File, error) { return within(os.DirFS(filepath.Dir(p)), p) },
 	}
+}
+
+// within opens a path through a file system of its directory.
+func within(fsys fs.FS, path string) (*os.File, error) {
+	opened, err := fsys.Open(filepath.Base(path))
+	if err != nil {
+		return nil, err
+	}
+
+	file, is := opened.(*os.File)
+	if !is {
+		_ = opened.Close()
+
+		return nil, fmt.Errorf("the file system opened no *os.File: %w", fs.ErrInvalid)
+	}
+
+	return file, nil
 }
 
 // life runs the held file's life and reports each step's outcome; the
@@ -125,6 +147,7 @@ func TestHeldFileLife(t *testing.T) {
 			"OpenFile read":   "rename over=none; path holds incoming; rename away=none; remove=none; remove original=not exist; holder reads held",
 			"Create":          "rename over=none; path holds incoming; rename away=none; remove=none; remove original=not exist; holder reads held",
 			"OpenFile append": "rename over=none; path holds incoming; rename away=none; remove=none; remove original=not exist",
+			"DirFS Open":      "rename over=none; path holds incoming; rename away=none; remove=none; remove original=not exist; holder reads held",
 		}
 
 		if got != unix[name] {
@@ -133,6 +156,77 @@ func TestHeldFileLife(t *testing.T) {
 
 		if strings.HasPrefix(want, "rename over=none") {
 			t.Errorf("%s through os on windows replaced a held file: %q", name, want)
+		}
+	}
+}
+
+// TestARemovedHeldFilesNameIsFree: a file held through xos is removed by
+// os.Remove, and its name is free at once: created again while the holder
+// still reads what it opened, in a directory that is then removed with the
+// file still held. On Windows os's own opens refuse the removal, held apart
+// here so a change to either is seen.
+func TestARemovedHeldFilesNameIsFree(t *testing.T) {
+	t.Parallel()
+
+	for _, through := range []bool{true, false} {
+		for name, open := range opens(through) {
+			dir := filepath.Join(t.TempDir(), "dir")
+			path := filepath.Join(dir, "held")
+
+			if err := os.Mkdir(dir, 0o755); err != nil {
+				t.Fatal(err)
+			}
+
+			if err := os.WriteFile(path, []byte("held"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+
+			holder, err := open(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			removed := os.Remove(path)
+
+			if !through && runtime.GOOS == "windows" {
+				if removed == nil {
+					t.Errorf("%s through os on windows: a held file was removed", name)
+				}
+
+				_ = holder.Close()
+
+				continue
+			}
+
+			// In order: each step is a call, made as the list is built.
+			steps := []string{
+				"remove=" + errorKind(removed),
+				"create again=" + errorKind(os.WriteFile(path, []byte("again"), 0o644)),
+				"path holds " + strings.SplitN(onDisk(path), " ", 2)[1],
+			}
+
+			if name != "OpenFile append" {
+				data, readErr := io.ReadAll(holder)
+				steps = append(steps, "holder reads "+string(data)+" "+errorKind(readErr))
+			}
+
+			steps = append(steps,
+				"remove again="+errorKind(os.Remove(path)),
+				"remove the directory="+errorKind(os.Remove(dir)))
+
+			want := "remove=none; create again=none; path holds again; holder reads held none; " +
+				"remove again=none; remove the directory=none"
+			if name == "OpenFile append" {
+				want = strings.Replace(want, "holder reads held none; ", "", 1)
+			}
+
+			if got := strings.Join(steps, "; "); got != want {
+				t.Errorf("%s (xos %t): %q, want %q", name, through, got, want)
+			}
+
+			if err = holder.Close(); err != nil {
+				t.Errorf("%s (xos %t): closing the holder: %v", name, through, err)
+			}
 		}
 	}
 }

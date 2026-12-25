@@ -10,4 +10,7 @@ const (
 
 	// tempFilePerm is os.CreateTemp's.
 	tempFilePerm os.FileMode = 0o600
+
+	// copyDirPerm is what os.CopyFS makes a directory with (before umask).
+	copyDirPerm os.FileMode = 0o777
 )

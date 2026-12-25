@@ -6,9 +6,10 @@
 // is os's: the same name, the same results, the same errors.
 //
 // What os does without holding a file open is not here, and is os's to call:
-// Stat, Remove, Mkdir, MkdirTemp and the rest. Two calls of os that do open
-// files are not here either, and open them without the share mode: os.DirFS
-// and os.CopyFS.
+// Stat, Remove, Mkdir, MkdirTemp and the rest. So is os.Root: the files
+// opened through one, Go itself opens with the share mode. It does not open
+// that way the directory a Root is opened on, which cannot be renamed or
+// removed on Windows while the Root is open.
 //
 // # Where the Windows implementation parts from os
 //
