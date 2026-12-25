@@ -11,13 +11,15 @@ errors, checked against `os` on the same filesystem state on every platform.
 | `xos` has | For |
 |---|---|
 | `Open`, `OpenFile`, `Create`, `CreateTemp` | a file the caller holds |
-| `ReadFile`, `WriteFile`, `ReadDir`, `Truncate` | a file held for the length of the call |
+| `DirFS` | a file system whose files the caller holds |
+| `ReadFile`, `WriteFile`, `ReadDir`, `Truncate`, `CopyFS` | a file held for the length of the call |
 | `Rename` | replacing a file that is held open |
 
 What `os` does without holding a file open is not here: `os.Stat`,
 `os.Remove`, `os.Mkdir`, `os.MkdirTemp` and the rest are called as they are.
-Two calls of `os` that do open files are not here either, and open them
-without the share mode: `os.DirFS` and `os.CopyFS`.
+So is `os.Root`: the files opened through one, Go itself opens with the share
+mode. It does not open that way the directory a `Root` is opened on, which
+cannot be renamed or removed on Windows while the `Root` is open.
 
 ```go
 import "go.farcloser.world/xos"
