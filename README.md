@@ -22,8 +22,11 @@ What `os` does without holding a file open is not here: `os.Stat`,
 `OpenRoot` returns an `os.Root` whose directory can be renamed or removed
 while the `Root` is open, which `os.OpenRoot` does not allow on Windows. The
 files opened through a `Root`, Go itself opens with the share mode. On Windows
-the `Root`'s `Name` is the directory's full path, and Windows itself renames
-no directory that holds an open file, however it was opened.
+the `Root`'s `Name` is the directory's full path, or, for a volume and for a
+directory that is not opened through the one it is in (a junction, a link that
+leaves its directory, a name under `\\?\`), a name the documentation of
+`OpenRoot` gives. Windows itself renames no directory that holds an open file,
+however it was opened.
 
 ```go
 import "go.farcloser.world/xos"
