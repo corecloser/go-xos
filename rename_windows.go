@@ -81,7 +81,7 @@ func posixRename(oldpath, newpath string) bool {
 	// directory in its way, as Unix does, where MoveFileEx refuses, and xos
 	// parts from os over held files alone.
 	var about syscall.ByHandleFileInformation
-	if getFileInformationByHandle(handle, &about) != nil ||
+	if syscall.GetFileInformationByHandle(handle, &about) != nil ||
 		about.FileAttributes&syscall.FILE_ATTRIBUTE_DIRECTORY != 0 {
 		return false
 	}

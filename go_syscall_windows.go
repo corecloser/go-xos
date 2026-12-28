@@ -230,3 +230,14 @@ func createFile(name *uint16, access uint32, mode uint32, sa *syscall.SecurityAt
 	}
 	return
 }
+
+// xos: kernel32 is the package's own handle on the library.
+var procSetFileInformationByHandle = kernel32.NewProc("SetFileInformationByHandle")
+
+func setFileInformationByHandle(handle syscall.Handle, fileInformationClass uint32, buf unsafe.Pointer, bufsize uint32) (err error) {
+	r1, _, e1 := syscall.SyscallN(procSetFileInformationByHandle.Addr(), uintptr(handle), uintptr(fileInformationClass), uintptr(buf), uintptr(bufsize))
+	if r1 == 0 {
+		err = errnoErr(e1)
+	}
+	return
+}
