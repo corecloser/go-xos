@@ -19,15 +19,18 @@ func ReadDir(path string) ([]os.DirEntry, error) {
 
 	defer func() { _ = file.Close() }() // read-only: a close error carries nothing
 
-	// os.ReadDir opens the path as a directory, so a file is refused by
-	// "open": the same error, from fstat here.
-	fi, err := file.Stat()
+	// os.ReadDir opens the path as a directory, so what is none is refused by
+	// "open", as syscall.Open decides it: by the handle's information, whose
+	// error is the answer for what has none to give, a device.
+	var info syscall.ByHandleFileInformation
+
+	err = syscall.GetFileInformationByHandle(syscall.Handle(file.Fd()), &info)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // Thin wrapper matching os.ReadDir signature.
+		return nil, &os.PathError{Op: opOpen, Path: path, Err: err}
 	}
 
-	if !fi.IsDir() {
-		return nil, &os.PathError{Op: "open", Path: path, Err: syscall.ENOTDIR}
+	if info.FileAttributes&syscall.FILE_ATTRIBUTE_DIRECTORY == 0 {
+		return nil, &os.PathError{Op: opOpen, Path: path, Err: syscall.ENOTDIR}
 	}
 
 	entries, err := file.ReadDir(-1)
