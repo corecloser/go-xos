@@ -15,34 +15,23 @@ import (
 // kernel32 is loaded from the system directory alone: syscall lists
 // kernel32.dll among the system libraries itself, under that exact name.
 //
-// Three calls are bound here. SetFileInformationByHandle is not in syscall.
-// SetEndOfFile and GetFileInformationByHandle are, and are bound here all the
-// same for how their result is read (see done).
+// Two calls are bound here, for Rename. SetFileInformationByHandle is not in
+// syscall. GetFileInformationByHandle is, and is bound here all the same for
+// how its result is read (see done).
 //
 //nolint:gochecknoglobals // a lazily bound system library
 var (
 	kernel32                       = syscall.NewLazyDLL("kernel32.dll")
 	procSetFileInformationByHandle = kernel32.NewProc("SetFileInformationByHandle")
-	procSetEndOfFile               = kernel32.NewProc("SetEndOfFile")
 	procGetFileInformationByHandle = kernel32.NewProc("GetFileInformationByHandle")
 )
 
 const (
+	// shareMode is the share mode of every handle xos opens.
+	shareMode = syscall.FILE_SHARE_READ | syscall.FILE_SHARE_WRITE | syscall.FILE_SHARE_DELETE
+
 	// accessDelete is the DELETE access right.
 	accessDelete = 0x00010000
-
-	// errInvalidParameter is ERROR_INVALID_PARAMETER.
-	errInvalidParameter syscall.Errno = 87
-
-	// The FILE_FLAG_* of CreateFile that syscall has no name for.
-	fileFlagWriteThrough   = 0x80000000
-	fileFlagNoBuffering    = 0x20000000
-	fileFlagRandomAccess   = 0x10000000
-	fileFlagSequentialScan = 0x08000000
-	fileFlagDeleteOnClose  = 0x04000000
-	fileFlagPOSIXSemantics = 0x01000000
-	fileFlagSessionAware   = 0x00800000
-	fileFlagOpenNoRecall   = 0x00100000
 
 	// fileRenameInfoEx is the FileRenameInfoEx class of
 	// SetFileInformationByHandle, and the two flags its FILE_RENAME_INFO
@@ -79,13 +68,6 @@ func setFileInformationByHandle(handle syscall.Handle, class uint32, info unsafe
 		uintptr(info),
 		uintptr(size),
 	)
-
-	return done(result, lastErr)
-}
-
-// setEndOfFile is SetEndOfFile.
-func setEndOfFile(handle syscall.Handle) error {
-	result, _, lastErr := syscall.SyscallN(procSetEndOfFile.Addr(), uintptr(handle))
 
 	return done(result, lastErr)
 }

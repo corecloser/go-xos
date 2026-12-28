@@ -61,3 +61,16 @@
 #     - github.com/example/project/internal/generated
 #   exclude-errors-in-files:         # appends file prefixes: NilAway has no per-line suppression
 #     - internal/legacy/
+
+# The files named go_*_windows.go are Go's own source, copied and kept as Go
+# has it so that each reads against its original: held to Go's source, they
+# are neither linted nor formatted here.
+golangci:
+  linters:
+    exclusions:
+      paths:
+        - ^go_.*_windows\.go$
+  formatters:
+    exclusions:
+      paths:
+        - ^go_.*_windows\.go$

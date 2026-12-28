@@ -14,18 +14,18 @@
 // What os does without holding a file open is not here, and is os's to call:
 // Stat, Remove, Mkdir, MkdirTemp and the rest.
 //
-// # Where the Windows implementation parts from os
+// # How it is built
 //
-// On Windows [OpenFile] is a port of syscall.Open with the share mode widened,
-// and the file it returns is made with os.NewFile, os having no way to open
-// with another share mode. It parts from os.OpenFile in four places:
+// Outside Windows every function here is its os namesake, called as it is.
+//
+// On Windows each is Go's own source, copied into the files named
+// go_*_windows.go, with one change: the share mode, in the copy of
+// syscall.Open. A copy cannot reach what os keeps unexported, and parts from
+// os in three places:
 //
 //   - Long paths. os puts the \\?\ prefix on a long path when the process
 //     cannot opt into long paths, which is Windows before 10.0.15063. xos adds
 //     no prefix.
-//   - The directory bit. os.OpenFile refuses what is no directory when the
-//     flag carries 0x4000, the unexported bit os.ReadDir opens with. OpenFile
-//     ignores the bit; [ReadDir] makes the same check after its open.
 //   - O_APPEND. os.NewFile does not record that a file was opened for
 //     appending, so OpenFile sets the unexported mark of os.File itself, and
 //     fails when that field is not as it expects.
@@ -35,4 +35,7 @@
 //     os.OpenFile sets FILE_SKIP_COMPLETION_PORT_ON_SUCCESS: a file opened
 //     with O_FILE_FLAG_OVERLAPPED then waits on the completion port for an
 //     operation that completed at once.
+//
+// [Rename] and [OpenRoot] are the package's own on Windows: Go has no source
+// for what they do there.
 package xos

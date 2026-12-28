@@ -9,6 +9,7 @@ package xos_test
 // is the package's reason to exist.
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -21,13 +22,14 @@ import (
 	"go.farcloser.world/xos"
 )
 
-// opens are the calls that hold a handle: the four that open a path, and a
-// file system's Open.
+// opens are the calls that hold a handle: Open, Create, OpenFile twice, and a
+// file system's Open. Create truncates what it opens, so its holder reads
+// nothing.
 func opens(xo bool) map[string]func(string) (*os.File, error) {
 	if xo {
 		return map[string]func(string) (*os.File, error){
 			"Open":   xos.Open,
-			"Create": func(p string) (*os.File, error) { return xos.OpenFile(p, os.O_RDWR, 0o644) },
+			"Create": xos.Create,
 			"OpenFile read": func(p string) (*os.File, error) {
 				return xos.OpenFile(p, os.O_RDONLY, 0)
 			},
@@ -40,7 +42,7 @@ func opens(xo bool) map[string]func(string) (*os.File, error) {
 
 	return map[string]func(string) (*os.File, error){
 		"Open":   os.Open,
-		"Create": func(p string) (*os.File, error) { return os.OpenFile(p, os.O_RDWR, 0o644) },
+		"Create": os.Create,
 		"OpenFile read": func(p string) (*os.File, error) {
 			return os.OpenFile(p, os.O_RDONLY, 0)
 		},
@@ -145,7 +147,7 @@ func TestHeldFileLife(t *testing.T) {
 		unix := map[string]string{
 			"Open":            "rename over=none; path holds incoming; rename away=none; remove=none; remove original=not exist; holder reads held",
 			"OpenFile read":   "rename over=none; path holds incoming; rename away=none; remove=none; remove original=not exist; holder reads held",
-			"Create":          "rename over=none; path holds incoming; rename away=none; remove=none; remove original=not exist; holder reads held",
+			"Create":          "rename over=none; path holds incoming; rename away=none; remove=none; remove original=not exist; holder reads ",
 			"OpenFile append": "rename over=none; path holds incoming; rename away=none; remove=none; remove original=not exist",
 			"DirFS Open":      "rename over=none; path holds incoming; rename away=none; remove=none; remove original=not exist; holder reads held",
 		}
@@ -216,8 +218,13 @@ func TestARemovedHeldFilesNameIsFree(t *testing.T) {
 
 			want := "remove=none; create again=none; path holds again; holder reads held none; " +
 				"remove again=none; remove the directory=none"
-			if name == "OpenFile append" {
+
+			switch name {
+			case "OpenFile append":
 				want = strings.Replace(want, "holder reads held none; ", "", 1)
+			case "Create":
+				want = strings.Replace(want, "holder reads held none; ", "holder reads  none; ", 1)
+			default:
 			}
 
 			if got := strings.Join(steps, "; "); got != want {
@@ -227,6 +234,70 @@ func TestARemovedHeldFilesNameIsFree(t *testing.T) {
 			if err = holder.Close(); err != nil {
 				t.Errorf("%s (xos %t): closing the holder: %v", name, through, err)
 			}
+		}
+	}
+}
+
+// TestAHeldTemporaryFilesLife: the file CreateTemp returns is held as Open
+// holds one. While it is open another file is renamed over its name, it is
+// renamed away, and it is removed, and what holds it still writes and reads
+// it.
+func TestAHeldTemporaryFilesLife(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+
+	held, err := xos.CreateTemp(dir, "held-*")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() { _ = held.Close() })
+
+	name := held.Name()
+	incoming := filepath.Join(dir, "incoming")
+
+	if err = os.WriteFile(incoming, []byte("incoming"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err = xos.Rename(incoming, name); err != nil {
+		t.Fatalf("renaming over the held file: %v", err)
+	}
+
+	if content, readErr := os.ReadFile(name); readErr != nil || string(content) != "incoming" {
+		t.Errorf("the name holds %q, %v; want the file renamed over it", content, readErr)
+	}
+
+	other, err := xos.CreateTemp(dir, "held-*")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() { _ = other.Close() })
+
+	away := filepath.Join(dir, "away")
+
+	if err = xos.Rename(other.Name(), away); err != nil {
+		t.Fatalf("renaming the held file away: %v", err)
+	}
+
+	if err = os.Remove(away); err != nil {
+		t.Fatalf("removing the held file: %v", err)
+	}
+
+	if _, err = os.Stat(away); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("the removed file is still there: %v", err)
+	}
+
+	for _, file := range []*os.File{held, other} {
+		if _, err = file.WriteAt([]byte("held"), 0); err != nil {
+			t.Fatalf("writing the held file: %v", err)
+		}
+
+		read := make([]byte, len("held"))
+		if _, err = file.ReadAt(read, 0); err != nil || string(read) != "held" {
+			t.Errorf("the holder reads %q, %v; want what it wrote", read, err)
 		}
 	}
 }

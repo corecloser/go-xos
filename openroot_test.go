@@ -225,12 +225,12 @@ func first(path string) string {
 	return element
 }
 
-// opened is what a caller has of an OpenRoot: the error, by its identity and
+// opened is what a caller has of an OpenRoot: the error, by its kind and
 // its text, or what the Root is on, by the names in it and what its f holds.
 // The names of a directory that is not the test's are not read.
 func opened(root *os.Root, err error, dir string, listed bool) string {
 	if err != nil {
-		return identity(err, dir) + " " + digits.ReplaceAllString(errorSeen(err, dir), "N")
+		return errorSeen(err, dir)
 	}
 
 	info, statErr := root.Stat(".")
