@@ -40,9 +40,16 @@ type fileRenameInfo struct {
 // FAT, exFAT and some shares refuse the request itself, every time, and
 // os.Rename then does there what it does.
 func posixRename(oldpath, newpath string) bool {
-	target, err := filepath.Abs(newpath)
-	if err != nil {
-		return false
+	// A name the system takes as it is, is given as it is: its full path
+	// would be another name, or the name of nothing.
+	target := newpath
+	if !asWritten(newpath) {
+		full, err := filepath.Abs(newpath)
+		if err != nil {
+			return false
+		}
+
+		target = full
 	}
 
 	name, err := syscall.UTF16FromString(target)
