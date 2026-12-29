@@ -1,16 +1,5 @@
 package xos_test
 
-// The contract, from xos's docs: each function is its os namesake ("Everything
-// else of each call is os's"), and on Windows a file it opens
-// can still be renamed or removed (FILE_SHARE_DELETE), and, on a volume with
-// the POSIX-semantics rename (NTFS; FAT and exFAT have none, and there
-// xos.Rename is os.Rename), Rename replaces a file another
-// handle holds open that way, as a rename does on Unix. So the os
-// package is the reference: each xos call runs beside its os namesake, on the
-// same filesystem state, and the two agree on what the caller can see: the
-// error's kind, what is read, what ends up on disk, and with what mode; the
-// one place they part is the held file, where xos answers as Unix does.
-
 import (
 	"errors"
 	"io/fs"
@@ -153,15 +142,4 @@ func onDisk(path string) string {
 	}
 
 	return info.Mode().Perm().String() + " " + string(data)
-}
-
-// pair sets up the same state in two directories, one for xos and one for os.
-func pair(t *testing.T, setup func(*testing.T, string)) (ours, theirs string) {
-	t.Helper()
-
-	ours, theirs = filepath.Join(t.TempDir(), "target"), filepath.Join(t.TempDir(), "target")
-	setup(t, ours)
-	setup(t, theirs)
-
-	return ours, theirs
 }

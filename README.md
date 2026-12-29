@@ -5,8 +5,9 @@ The calls of the standard library's `os` that open a file by its path, and
 carries `FILE_SHARE_DELETE`, so another process can rename or delete the file
 while this one holds it, as it can on every other platform. `Rename` replaces
 a file readers hold open, through the POSIX-semantics rename where the volume
-has it. Everything else of each call is `os`'s: the same name, the same
-errors, checked against `os` on the same filesystem state on every platform.
+has it. Everything else of each call is `os`'s: outside Windows each function
+is its `os` namesake, called as it is, and on Windows it is Go's own source,
+copied with the share mode changed.
 
 | `xos` has | For |
 |---|---|
