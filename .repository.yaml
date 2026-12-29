@@ -1,5 +1,6 @@
-description: "The standard library's os with FILE_SHARE_DELETE on Windows: files another process can rename or delete while this one holds them, and a rename that replaces a file readers hold open; call for call the same otherwise"
+description: "Open files in Go without locking them on Windows: a file opened with xos can still be renamed or deleted, as on Linux and macOS. Same functions and errors as os."
 topics:
+  - cross-platform
   - file-share-delete
   - filesystem
   - go
