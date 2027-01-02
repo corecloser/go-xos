@@ -49,8 +49,8 @@ errors, so switching is a change of package name.
 | `OpenRoot` | The directory of the `os.Root` it returns can be renamed or deleted while the root is open. |
 | `Rename` | It replaces the destination even when the destination is open. |
 
-The rest of `os` keeps no file open, so there is nothing to change: call
-`os.Stat`, `os.Remove`, `os.Mkdir`, `os.MkdirTemp` and the others as they are.
+What `os` does without keeping a file open needs no change: call `os.Stat`,
+`os.Remove`, `os.Mkdir`, `os.MkdirTemp` and the others as they are.
 
 On Linux and macOS files already behave this way, and each function of `xos`
 is the `os` function of the same name, called as it is.

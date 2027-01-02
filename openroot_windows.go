@@ -7,35 +7,39 @@ import (
 	"syscall"
 )
 
-// OpenRoot opens the named directory and returns a Root for it, as
-// os.OpenRoot does, and the directory can be renamed or removed while the
-// Root is open. Windows renames no directory that holds an open file,
-// however the file and the directory were opened: a file open through the
-// Root is one.
+// OpenRoot opens the named directory and returns an [os.Root] for it, as
+// [os.OpenRoot] does. The directory can be renamed or removed while the Root
+// is open, which os.OpenRoot does not allow on Windows.
+//
+// One rule of Windows stays: it renames no directory that contains an open
+// file, however the file and the directory were opened. A file open through
+// the Root is such a file.
 //
 // os.OpenRoot opens the directory without FILE_SHARE_DELETE, and os has no
-// way to make a Root of a handle. A Root opened through another is opened
-// with the share mode, so the Root returned is one opened through the Root
-// of the directory it is in, which is then closed. It parts from
-// os.OpenRoot in three places:
+// way to make a Root from a handle. A Root opened through another Root is
+// opened with the share mode. So OpenRoot opens the directory that contains
+// name, opens name through that Root, and closes it: the Root returned is
+// all that stays open. This parts from os.OpenRoot in three places:
 //
-//   - Its name. Root.Name is the directory's full path, where os.OpenRoot's
-//     is name as it was given.
-//   - What the Root of its directory does not open. A Root follows no link
-//     that leaves it, so a directory named by a junction, or by a symbolic
-//     link to another place than the directory the link is in, is opened by
-//     os.OpenRoot and then again through that Root; so is a directory whose
-//     own cannot be opened, and whatever is named under `\\?\` or `\??\`,
-//     written with either separator: after those the system takes a name
-//     as it is, and the directory it opens is not the one of the name's
-//     full path. Its name is name and `.`, joined as a path, and for the
-//     length of that second open it is held as os holds it. When that
-//     second open fails, its error is returned, and nothing is held.
-//   - A volume, which has no directory it is in: its root, and under those
+//   - The Root's name. [os.Root.Name] returns the directory's full path,
+//     where os.OpenRoot's returns name as it was given.
+//   - A directory that cannot be opened through the one that contains it:
+//     a junction, or a symbolic link that leads out of the directory the
+//     link is in, since a Root follows no link that leaves it; a directory
+//     whose containing directory cannot be opened; and any name under
+//     `\\?\` or `\??\`, written with either separator, since Windows takes
+//     such a name as it is written, and the directory it opens is not the
+//     one of the name's full path. OpenRoot opens such a directory with
+//     os.OpenRoot, opens `.` through that Root, closes the first and
+//     returns the second. Root.Name then returns name with `.` as its last
+//     element: `\\?\C:\dir\.` for `\\?\C:\dir`. While the second open runs,
+//     the directory is held as os holds it. When the second open fails, its
+//     error is returned and nothing stays open.
+//   - A volume, which no directory contains: its root, and under those
 //     prefixes the volume named alone (`\\?\C:`), which is no directory and
-//     through which nothing is opened. Either is opened by os.OpenRoot,
-//     named as it was given and held as os holds it. Nothing renames or
-//     removes one.
+//     through which nothing is opened. Either is opened by os.OpenRoot
+//     alone: the Root is named as name was given, and holds the volume as os
+//     holds it. Nothing renames or removes a volume.
 //
 //nolint:wrapcheck // os's own errors, as os.OpenRoot gives them
 func OpenRoot(name string) (*os.Root, error) {
@@ -63,9 +67,9 @@ func OpenRoot(name string) (*os.Root, error) {
 	return again(name)
 }
 
-// again opens name as os.OpenRoot does, and then again through that Root. What
-// os.OpenRoot refuses is refused with its error, and what the second open
-// refuses with that one's: the Root of the first is not what was asked for.
+// again opens name with os.OpenRoot, then opens `.` through that Root and
+// returns the second Root: the first holds the directory without the share
+// mode, and is closed. An error of either open is returned as it is.
 //
 //nolint:wrapcheck // os's own errors
 func again(name string) (*os.Root, error) {
@@ -93,11 +97,12 @@ func again(name string) (*os.Root, error) {
 	return nil, err
 }
 
-// asWritten reports whether name is under a prefix after which the system
-// takes a name as it is, and cleans nothing of it: `\\?\`, and `\??\`, which
-// FullPath takes for a directory. The full path of such a name is another
-// directory, or none. A prefix that parts from one of these by a slash is
-// held for it: what the system makes of that one, os.OpenRoot says.
+// asWritten reports whether name starts with a prefix after which Windows
+// takes a name as it is written and cleans nothing of it: `\\?\`, or `\??\`,
+// which FullPath takes for the name of a directory. The full path of such a
+// name is another directory, or none, and is never used. A prefix written
+// with a forward slash in place of a backslash counts as one of these:
+// whether Windows opens anything by it is os.OpenRoot's answer.
 func asWritten(name string) bool {
 	const prefix = len(`\\?\`)
 
