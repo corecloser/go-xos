@@ -31,17 +31,20 @@ import (
 
 // file.go
 
-// Open is os.Open, the file opened with FILE_SHARE_DELETE.
+// Open is [os.Open], the file opened with FILE_SHARE_DELETE: it can be
+// renamed or removed while it is open.
 func Open(name string) (*os.File, error) {
 	return OpenFile(name, os.O_RDONLY, 0)
 }
 
-// Create is os.Create, the file opened with FILE_SHARE_DELETE.
+// Create is [os.Create], the file opened with FILE_SHARE_DELETE: it can be
+// renamed or removed while it is open.
 func Create(name string) (*os.File, error) {
 	return OpenFile(name, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0666)
 }
 
-// OpenFile is os.OpenFile, the file opened with FILE_SHARE_DELETE.
+// OpenFile is [os.OpenFile], the file opened with FILE_SHARE_DELETE: it can be
+// renamed or removed while it is open.
 func OpenFile(name string, flag int, perm os.FileMode) (*os.File, error) {
 	// xos: no testlog.Open, which is internal to Go.
 	f, err := openFileNolog(name, flag, perm)
@@ -59,7 +62,8 @@ func OpenFile(name string, flag int, perm os.FileMode) (*os.File, error) {
 	return f, nil
 }
 
-// DirFS is os.DirFS, the files it opens opened with FILE_SHARE_DELETE.
+// DirFS is [os.DirFS], the files it opens opened with FILE_SHARE_DELETE: each
+// can be renamed or removed while it is open.
 func DirFS(dir string) fs.FS {
 	return dirFS(dir)
 }
@@ -184,7 +188,8 @@ func (dir dirFS) join(name string) (string, error) {
 	return string(dir) + string(os.PathSeparator) + name, nil
 }
 
-// ReadFile is os.ReadFile, the file opened with FILE_SHARE_DELETE.
+// ReadFile is [os.ReadFile], the file opened with FILE_SHARE_DELETE: it can be
+// renamed or removed during the call.
 func ReadFile(name string) ([]byte, error) {
 	f, err := Open(name)
 	if err != nil {
@@ -243,7 +248,8 @@ func readFileContents(statSize int64, read func([]byte) (int, error)) ([]byte, e
 	}
 }
 
-// WriteFile is os.WriteFile, the file opened with FILE_SHARE_DELETE.
+// WriteFile is [os.WriteFile], the file opened with FILE_SHARE_DELETE: it can be
+// renamed or removed during the call.
 func WriteFile(name string, data []byte, perm os.FileMode) error {
 	f, err := OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, perm)
 	if err != nil {
@@ -279,7 +285,8 @@ func openDirNolog(name string) (*os.File, error) {
 	return openFileNolog(name, os.O_RDONLY|o_DIRECTORY, 0)
 }
 
-// Truncate is os.Truncate, the file opened with FILE_SHARE_DELETE.
+// Truncate is [os.Truncate], the file opened with FILE_SHARE_DELETE: it can be
+// renamed or removed during the call.
 func Truncate(name string, size int64) error {
 	f, e := OpenFile(name, os.O_WRONLY, 0666)
 	if e != nil {
@@ -312,7 +319,8 @@ func syscallMode(i os.FileMode) (o uint32) {
 
 // dir.go
 
-// ReadDir is os.ReadDir, the directory opened with FILE_SHARE_DELETE.
+// ReadDir is [os.ReadDir], the directory opened with FILE_SHARE_DELETE: it can be
+// renamed or removed during the call.
 func ReadDir(name string) ([]os.DirEntry, error) {
 	// xos: openDirNolog, openDir adding to it only testlog.Open, internal to Go.
 	f, err := openDirNolog(name)
@@ -329,7 +337,8 @@ func ReadDir(name string) ([]os.DirEntry, error) {
 	return dirs, err
 }
 
-// CopyFS is os.CopyFS, the files it writes opened with FILE_SHARE_DELETE.
+// CopyFS is [os.CopyFS], the files it writes opened with FILE_SHARE_DELETE:
+// each can be renamed or removed during the call.
 func CopyFS(dir string, fsys fs.FS) error {
 	return fs.WalkDir(fsys, ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -385,7 +394,8 @@ func nextRandom() string {
 	return strconv.FormatUint(uint64(uint32(rand.Uint64())), 10)
 }
 
-// CreateTemp is os.CreateTemp, the file opened with FILE_SHARE_DELETE.
+// CreateTemp is [os.CreateTemp], the file opened with FILE_SHARE_DELETE: it can be
+// renamed or removed while it is open.
 func CreateTemp(dir, pattern string) (*os.File, error) {
 	if dir == "" {
 		dir = os.TempDir()

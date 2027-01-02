@@ -9,12 +9,15 @@ import (
 	"unsafe"
 )
 
-// Rename renames (moves) oldpath to newpath, as os.Rename does, and on a volume
-// that has the POSIX-semantics rename (NTFS) replaces a newpath another handle
-// holds open with FILE_SHARE_DELETE, as a rename does on Unix. A volume without
-// it (FAT, exFAT, some shares) gets os.Rename (MoveFileEx), which refuses a
-// held newpath: the property is the volume's. A directory is moved as os.Rename
-// moves one.
+// Rename renames (moves) oldpath to newpath, as [os.Rename] does. On NTFS it
+// also replaces a newpath that is open, when every handle on it was opened
+// with FILE_SHARE_DELETE, as xos opens a file: a handle open on the old
+// newpath keeps the old file until it is closed, as on Unix.
+//
+// That is the rename with POSIX semantics, which a volume has or has not. On
+// a volume without it (FAT, exFAT, some network shares) Rename is os.Rename,
+// which refuses a newpath that is open. A directory is always renamed by
+// os.Rename.
 //
 //nolint:wrapcheck // Thin wrapper matching os.Rename signature.
 func Rename(oldpath, newpath string) error {
